@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Animation Studio AI</title>
+    <style>
+        body {
+            background: #09090f;
+            color: white;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            text-align: center;
+        }
+
+        h1 {
+            color: #a78bfa;
+            font-size: 42px;
+        }
+
+        .studio {
+            max-width: 700px;
+            margin: 60px auto;
+            padding: 30px;
+            background: #15151f;
+            border: 1px solid #303040;
+            border-radius: 20px;
+        }
+
+        textarea,
+        select {
+            width: 100%;
+            box-sizing: border-box;
+            background: #222230;
+            color: white;
+            padding: 15px;
+            border: 1px solid #404050;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        textarea {
+            height: 150px;
+            resize: vertical;
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            background: #7c3aed;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        #status {
+            color: #a1a1aa;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="studio">
+        <h1>Animation Studio AI</h1>
+        <p>Tu imaginación, sin límites de créditos.</p>
+
+        <textarea id="prompt" placeholder="Describe la escena que quieres crear...">
+        </textarea>
+
+        <select id="style">
+            <option>Anime</option>
+            <option>Animación 3D</option>
+            <option>Dibujos animados 2D</option>
+            <option>Realista</option>
+            <option>Cinematográfico</option>
+        </select>
+
+        <select id="duration">
+            <option>5 segundos</option>
+            <option>10 segundos</option>
+            <option>15 segundos</option>
+        </select>
+
+        <button onclick="generate()">
+            Generar vídeo
+        </button>
+
+        <p id="status">Comprobando servidor...</p>
+    </div>
+
+
+    <script>
+        let aiConnected = false;
+
+        async function checkStatus() {
+            const status = document.getElementById("status");
+
+            try {
+                const response = await fetch("/api/status");
+                const data = await response.json();
+
+                aiConnected = data.ai_engine === "connected";
+
+                if (aiConnected) {
+                    status.textContent = "Motor IA conectado";
+                    status.style.color = "#22c55e";
+                } else {
+                    status.textContent = "Servidor activo | IA desconectada";
+                    status.style.color = "#f59e0b";
+                }
+
+            } catch (error) {
+                aiConnected = false;
+                status.textContent = "Servidor desconectado";
+                status.style.color = "#ef4444";
+            }
+        }
+
+        function generate() {
+            const prompt = document.getElementById("prompt").value.trim();
+
+            if (!prompt) {
+                alert("Describe primero tu escena.");
+                return;
+            }
+
+            if (!aiConnected) {
+                alert("El motor IA no está conectado.");
+                return;
+            }
+
+            alert("Motor conectado. Flujo de generación pendiente.");
+        }
+
+        checkStatus();
+        setInterval(checkStatus, 10000);
+    </script>
+
+
+</body>
+
+</html>
