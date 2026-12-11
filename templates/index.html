@@ -119,8 +119,19 @@
                 }
 
             } catch (error) {
-                status.textContent = "Servidor desconectado";
-                status.style.color = "#ef4444";
+                const states = {
+                    pending: ["Pendiente", "#f59e0b"],
+                    processing: ["Generando video...", "#3b82f6"],
+                    completed: ["Completado", "#22c55e"],
+                    failed: ["Error de generacion", "#ef4444"]
+                };
+
+                const current = states[video.status] || [
+                    video.status, "#ffffff"
+                ];
+
+                status.textContent = current[0];
+                status.style.color = current[1];
             }
         }
 
@@ -210,6 +221,36 @@
                     status.textContent = "Estado: " + video.status;
 
                     card.append(title, description, details, status);
+                    if (video.status === "completed" && video.video_path) {
+
+                        const player = document.createElement("video");
+
+                        player.src = video.video_path;
+                        player.controls = true;
+                        player.preload = "metadata";
+                        player.style.width = "100%";
+                        player.style.borderRadius = "10px";
+                        player.style.marginTop = "15px";
+
+                        const download = document.createElement("a");
+
+                        download.href = video.video_path;
+                        download.download = "animacion_" + video.id + ".mp4";
+                        download.textContent = "Descargar MP4";
+
+                        download.style.cssText = `
+        display: block;
+        background: #7c3aed;
+        color: white;
+        padding: 12px;
+        margin-top: 10px;
+        border-radius: 8px;
+        text-align: center;
+        text-decoration: none;
+    `;
+
+                        card.append(player, download);
+                    }
                     history.appendChild(card);
                 });
 
