@@ -90,3 +90,41 @@ def update_video_status(video_id, status,
     conn.commit()
     conn.close()
 
+
+
+def delete_video(video_id):
+    conn = get_connection()
+
+    cursor = conn.execute(
+        "DELETE FROM videos WHERE id = ? AND status IN ('pending', 'failed')",
+        (video_id,)
+    )
+
+    deleted = cursor.rowcount > 0
+
+    conn.commit()
+    conn.close()
+
+    return deleted
+
+
+
+def retry_video(video_id):
+    conn = get_connection()
+
+    cursor = conn.execute("""
+        UPDATE videos
+        SET status = 'pending',
+            error = NULL,
+            prompt_id = NULL,
+            video_path = NULL
+        WHERE id = ? AND status = 'failed'
+    """, (video_id,))
+
+    updated = cursor.rowcount > 0
+
+    conn.commit()
+    conn.close()
+
+    return updated
+

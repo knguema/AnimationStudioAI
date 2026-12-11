@@ -94,6 +94,12 @@
         <hr style="border: 1px solid #303040; margin: 30px 0;">
 
         <h2>Mis animaciones</h2>
+        <div id="stats" style="
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: 10px;
+    margin: 20px 0;
+"></div>
 
         <div id="history">
             Cargando historial...
@@ -103,6 +109,58 @@
 
 
     <script>
+
+        async function loadStats() {
+            try {
+                const response = await fetch("/api/stats");
+
+                if (!response.ok) {
+                    throw new Error("Error de estadisticas");
+                }
+
+                const data = await response.json();
+
+                const items = [
+                    ["Total", data.total, "#a78bfa"],
+                    ["Pendientes", data.pending, "#f59e0b"],
+                    ["Generando", data.processing, "#3b82f6"],
+                    ["Terminadas", data.completed, "#22c55e"],
+                    ["Fallidas", data.failed, "#ef4444"]
+                ];
+
+                const stats = document.getElementById("stats");
+                stats.replaceChildren();
+
+                items.forEach(([label, value, color]) => {
+
+                    const box = document.createElement("div");
+
+                    box.style.cssText = `
+                background: #222230;
+                padding: 15px;
+                border-radius: 10px;
+                text-align: center;
+            `;
+
+                    const number = document.createElement("h2");
+                    number.textContent = value;
+                    number.style.color = color;
+
+                    const name = document.createElement("p");
+                    name.textContent = label;
+                    name.style.fontSize = "12px";
+
+                    box.append(number, name);
+                    stats.appendChild(box);
+                });
+
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        loadStats();
+        setInterval(loadStats, 5000);
         async function checkStatus() {
             const status = document.getElementById("status");
 
@@ -221,6 +279,47 @@
                     status.textContent = "Estado: " + video.status;
 
                     card.append(title, description, details, status);
+                    if (video.status === "pending" || video.status === "failed") {
+
+                        const remove = document.createElement("button");
+
+                        remove.textContent = "Eliminar solicitud";
+
+                        remove.style.cssText = `
+        background: #991b1b;
+        color: white;
+        padding: 10px;
+        border: none;
+        border-radius: 8px;
+        margin-top: 10px;
+        cursor: pointer;
+    `;
+
+                        remove.onclick = async () => {
+
+                            if (!confirm("Eliminar esta solicitud?")) {
+                                return;
+                            }
+
+                            try {
+                                const response = await fetch(
+                                    "/api/videos/" + video.id,
+                                    { method: "DELETE" }
+                                );
+
+                                if (!response.ok) {
+                                    throw new Error("No se pudo eliminar");
+                                }
+
+                                await loadVideos();
+
+                            } catch (error) {
+                                alert(error.message);
+                            }
+                        };
+
+                        card.appendChild(remove);
+                    }
                     if (video.status === "completed" && video.video_path) {
 
                         const player = document.createElement("video");

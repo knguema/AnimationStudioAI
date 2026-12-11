@@ -114,3 +114,61 @@ app.mount(
     name="outputs"
 )
 
+
+
+from database import delete_video
+
+
+@app.delete("/api/videos/{video_id}")
+def remove_video(video_id: int):
+
+    if get_video(video_id) is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Animacion no encontrada"
+        )
+
+    if not delete_video(video_id):
+        raise HTTPException(
+            status_code=409,
+            detail="No se puede eliminar esta animacion"
+        )
+
+    return {"success": True, "video_id": video_id}
+
+
+
+from database import retry_video
+
+
+@app.post("/api/videos/{video_id}/retry")
+def retry_animation(video_id: int):
+
+    if get_video(video_id) is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Animacion no encontrada"
+        )
+
+    if not retry_video(video_id):
+        raise HTTPException(
+            status_code=409,
+            detail="Solo se pueden reintentar animaciones fallidas"
+        )
+
+    return {"success": True, "status": "pending"}
+
+
+@app.get("/api/stats")
+def studio_stats():
+
+    videos = get_videos()
+
+    return {
+        "total": len(videos),
+        "pending": sum(v["status"] == "pending" for v in videos),
+        "processing": sum(v["status"] == "processing" for v in videos),
+        "completed": sum(v["status"] == "completed" for v in videos),
+        "failed": sum(v["status"] == "failed" for v in videos)
+    }
+
