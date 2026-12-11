@@ -89,3 +89,28 @@ def generate_video(data: VideoRequest):
 @app.get("/api/videos")
 def videos():
     return get_videos()
+
+
+from fastapi import HTTPException
+from database import get_video
+
+
+@app.get("/api/videos/{video_id}")
+def video_details(video_id: int):
+    video = get_video(video_id)
+
+    if video is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Animacion no encontrada"
+        )
+
+    return video
+
+
+app.mount(
+    "/outputs",
+    StaticFiles(directory=BASE_DIR / "outputs"),
+    name="outputs"
+)
+

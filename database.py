@@ -59,3 +59,34 @@ def get_videos():
         return [dict(row) for row in rows]
     finally:
         conn.close()
+
+
+def get_video(video_id):
+    conn = get_connection()
+    row = conn.execute(
+        "SELECT * FROM videos WHERE id = ?",
+        (video_id,)
+    ).fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+
+def update_video_status(video_id, status,
+                        prompt_id=None,
+                        video_path=None,
+                        error=None):
+    conn = get_connection()
+
+    conn.execute("""
+        UPDATE videos
+        SET status = ?,
+            prompt_id = COALESCE(?, prompt_id),
+            video_path = COALESCE(?, video_path),
+            error = ?
+        WHERE id = ?
+    """, (status, prompt_id, video_path,
+          error, video_id))
+
+    conn.commit()
+    conn.close()
+
