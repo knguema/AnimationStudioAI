@@ -8,3 +8,6 @@ uploads/
 *.ckpt
 *.pt
 *.pyc
+*.db
+*.db-shm
+*.db-wal

@@ -1,12 +1,31 @@
-from fastapi import FastAPI, Request
+﻿from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel, Field
 from pathlib import Path
+from typing import Literal
+from contextlib import asynccontextmanager
+
 from ai_engine import check_connection
+from database import init_db, create_video, get_videos
 
 BASE_DIR = Path(__file__).resolve().parent
 
-app = FastAPI(title="Animation Studio AI")
+for folder in ["static", "outputs", "uploads"]:
+    (BASE_DIR / folder).mkdir(exist_ok=True)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    init_db()
+    yield
+
+
+app = FastAPI(
+    title="Animation Studio AI",
+    version="1.1.0",
+    lifespan=lifespan
+)
 
 app.mount(
     "/static",
@@ -17,6 +36,18 @@ app.mount(
 templates = Jinja2Templates(
     directory=BASE_DIR / "templates"
 )
+
+
+class VideoRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=5000)
+    style: Literal[
+        "Anime",
+        "Animación 3D",
+        "Dibujos animados 2D",
+        "Realista",
+        "Cinematográfico"
+    ]
+    duration: Literal[5, 10, 15]
 
 
 @app.get("/")
@@ -34,5 +65,27 @@ def status():
     return {
         "backend": "online",
         "ai_engine": "connected" if connected else "not_connected",
-        "version": "1.0.0"
+        "database": "online",
+        "version": "1.1.0"
     }
+
+
+@app.post("/api/generate", status_code=201)
+def generate_video(data: VideoRequest):
+    video_id = create_video(
+        data.prompt,
+        data.style,
+        data.duration
+    )
+
+    return {
+        "success": True,
+        "video_id": video_id,
+        "status": "pending",
+        "message": "Solicitud guardada. Generacion pendiente."
+    }
+
+
+@app.get("/api/videos")
+def videos():
+    return get_videos()

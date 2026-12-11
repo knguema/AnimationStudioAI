@@ -91,12 +91,18 @@
         </button>
 
         <p id="status">Comprobando servidor...</p>
+        <hr style="border: 1px solid #303040; margin: 30px 0;">
+
+        <h2>Mis animaciones</h2>
+
+        <div id="history">
+            Cargando historial...
+        </div>
     </div>
 
 
-    <script>
-        let aiConnected = false;
 
+    <script>
         async function checkStatus() {
             const status = document.getElementById("status");
 
@@ -104,9 +110,7 @@
                 const response = await fetch("/api/status");
                 const data = await response.json();
 
-                aiConnected = data.ai_engine === "connected";
-
-                if (aiConnected) {
+                if (data.ai_engine === "connected") {
                     status.textContent = "Motor IA conectado";
                     status.style.color = "#22c55e";
                 } else {
@@ -115,31 +119,112 @@
                 }
 
             } catch (error) {
-                aiConnected = false;
                 status.textContent = "Servidor desconectado";
                 status.style.color = "#ef4444";
             }
         }
 
-        function generate() {
+        async function generate() {
             const prompt = document.getElementById("prompt").value.trim();
+            const style = document.getElementById("style").value;
+            const duration = parseInt(
+                document.getElementById("duration").value
+            );
 
             if (!prompt) {
                 alert("Describe primero tu escena.");
                 return;
             }
 
-            if (!aiConnected) {
-                alert("El motor IA no está conectado.");
-                return;
-            }
+            try {
+                const response = await fetch("/api/generate", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        prompt: prompt,
+                        style: style,
+                        duration: duration
+                    })
+                });
 
-            alert("Motor conectado. Flujo de generación pendiente.");
+                if (!response.ok) {
+                    throw new Error("Error al guardar la solicitud");
+                }
+
+                const data = await response.json();
+
+                alert("Solicitud #" + data.video_id +
+                    " guardada correctamente.");
+
+                await loadVideos();
+
+            } catch (error) {
+                alert(error.message);
+            }
+        }
+
+        async function loadVideos() {
+            const history = document.getElementById("history");
+
+            try {
+                const response = await fetch("/api/videos");
+
+                if (!response.ok) {
+                    throw new Error("Error al cargar historial");
+                }
+
+                const videos = await response.json();
+
+                history.replaceChildren();
+
+                if (videos.length === 0) {
+                    history.textContent = "Todavia no hay solicitudes.";
+                    return;
+                }
+
+                videos.forEach(video => {
+                    const card = document.createElement("div");
+                    card.style.cssText = `
+                    background: #222230;
+                    padding: 18px;
+                    border-radius: 12px;
+                    margin-bottom: 12px;
+                    text-align: left;
+                `;
+
+                    const title = document.createElement("h3");
+                    title.textContent = "Animacion #" + video.id;
+
+                    const description = document.createElement("p");
+                    description.textContent = video.prompt;
+
+                    const details = document.createElement("p");
+                    details.textContent =
+                        video.style + " | " +
+                        video.duration + " segundos";
+
+                    const status = document.createElement("p");
+                    status.style.color = "#f59e0b";
+                    status.textContent = "Estado: " + video.status;
+
+                    card.append(title, description, details, status);
+                    history.appendChild(card);
+                });
+
+            } catch (error) {
+                history.textContent = "Error al cargar el historial.";
+            }
         }
 
         checkStatus();
+        loadVideos();
+
         setInterval(checkStatus, 10000);
+        setInterval(loadVideos, 15000);
     </script>
+
 
 
 </body>
